@@ -2,11 +2,18 @@
 #![no_main]
 
 use core::ffi::c_int;
-use core::panic::PanicInfo;
+//use core::panic::PanicInfo;
 use log::info;
 
 use embedded_sensors_hal::sensor;
 use embedded_sensors_hal::temperature::{DegreesCelsius, TemperatureSensor};
+
+use zephyr::driver::{Device, SensorDriver, SensorChannel, SensorValue};
+
+#[zephyr::driver(compatible = "ti,tmp11x-rs", subsystem = sensor)]
+pub struct TempSensorTmp11x {
+    ptr: *const core::ffi::c_void,
+}
 
 // Keep this in sync with the C side. Avoid pulling Zephyr headers.
 #[repr(C)]
@@ -36,7 +43,7 @@ pub extern "C" fn tmp11x_rs_sample_fetch(_ctx: *mut Tmp11xRsCtx) -> c_int {
 
 // Zephyr sensor_value { int32_t val1; int32_t val2; }
 #[repr(C)]
-pub struct SensorValue {
+pub struct SensorValueLocal {
     val1: i32,
     val2: i32,
 }
@@ -81,7 +88,7 @@ pub unsafe fn tmp11x_reg_read(ptr: *const core::ffi::c_void, reg: u8) -> Result<
 pub unsafe extern "C" fn tmp11x_rs_channel_get(
     ptr: *const core::ffi::c_void,
     _chan: i32,
-    out: *mut SensorValue,
+    out: *mut SensorValueLocal,
 ) -> c_int {
     if ptr.is_null() {
         return -22; // -EINVAL
@@ -132,16 +139,13 @@ pub unsafe extern "C" fn tmp11x_rs_channel_get(
     0
 }
 
-// TODO: Remove custom panic handler by adding zephyr crate.
-#[panic_handler]
-fn panic(info: &PanicInfo) -> ! {
-    info!("panic: {}", info);
-    loop {}
-}
+//TODO: Remove custom panic handler by adding zephyr crate.
+// #[panic_handler]
+// fn panic(info: &PanicInfo) -> ! {
+//     info!("panic: {}", info);
+//     loop {}
+// }
 
-pub struct TempSensorTmp11x {
-    ptr: *const core::ffi::c_void,
-}
 
 impl TempSensorTmp11x {
     const fn try_new(ptr: *const core::ffi::c_void) -> Result<Self, TempSensorTmp11xError> {
@@ -152,6 +156,38 @@ impl TempSensorTmp11x {
         Ok(Self { ptr })
     }
 }
+
+impl SensorDriver for TempSensorTmp11x {
+    fn init(&mut self, dev: &Device) -> Result<(), i32> {
+        // Check if device is ready
+        if !dev.is_ready() {
+            return Err(-19); // -ENODEV
+        }
+        Ok(())
+    }
+
+    fn sample_fetch(&mut self, _chan: SensorChannel) -> Result<(), i32> {
+        // Stub
+        Ok(())
+    }
+
+    fn channel_get(&self, chan: SensorChannel) -> Result<SensorValue, i32> {
+        match chan {
+            SensorChannel::AmbientTemp => {
+                // Convert raw sample to temperature value
+                let temp = 0;
+                Ok(SensorValue {
+                    val1: temp / 100,           // Integer part (25)
+                    val2: (temp % 100) * 10000, // Fractional (500000)
+                })
+            }
+            _ => Err(-22), // -EINVAL
+        }
+    }
+}
+
+// Include generated instance statics
+include!(concat!(env!("OUT_DIR"), "/instances.rs"));
 
 #[derive(Clone, Copy, Debug)]
 pub enum TempSensorTmp11xError {

@@ -12,8 +12,8 @@
 #include <zephyr/sys/printk.h>
 #include <zephyr/sys/__assert.h>
 
-//#define TMP11X_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(ti_tmp11x)
-#define TMP11X_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(ti_tmp11x_rs)
+#define TMP11X_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(ti_tmp11x)
+//#define TMP11X_NODE DT_COMPAT_GET_ANY_STATUS_OKAY(ti_tmp11x_rs)
 //#define TMP11X_EEPROM_NODE DT_CHILD(TMP11X_NODE, ti_tmp11x_eeprom_0)
 
 //static uint8_t eeprom_content[EEPROM_TMP11X_SIZE];
