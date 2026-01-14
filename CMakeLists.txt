@@ -1018,6 +1018,9 @@ gen_kobject_list_headers(
 
 # We add driver sub directory after generating headers include path for rust based driver.
 add_subdirectory(drivers)
+if(EXISTS "${ZEPHYR_BASE}/../modules/lang/rust/drivers")
+  add_subdirectory(${ZEPHYR_BASE}/../modules/lang/rust/drivers modules/lang/rust/drivers)
+endif()
 
 # Generate sections for kernel device subsystems
 set(
